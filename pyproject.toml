@@ -1,0 +1,106 @@
+[build-system]
+requires = ["hatchling>=1.18"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lerobot-augment"
+version = "0.1.0"
+description = "GenAug/ROSIE-style visual augmentation for LeRobot v2 datasets via SAM2 + diffusion inpainting."
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+license = { text = "Apache-2.0" }
+authors = [{ name = "lerobot-augment contributors" }]
+keywords = ["robotics", "lerobot", "data-augmentation", "diffusion", "sam2", "inpainting"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: POSIX :: Linux",
+  "Operating System :: Microsoft :: Windows",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "numpy>=1.26",
+  "pillow>=10.0",
+  "scipy>=1.11",
+  "pyarrow>=15.0",
+  "pandas>=2.0",
+  "pydantic>=2.5",
+  "pyyaml>=6.0",
+  "imageio[ffmpeg]>=2.34",
+  "tqdm>=4.66",
+  "rich>=13.7",
+]
+
+[project.optional-dependencies]
+ml = [
+  "torch>=2.4",
+  "transformers>=4.44",
+  "diffusers>=0.30",
+  "accelerate>=0.33",
+  "safetensors>=0.4",
+  "huggingface_hub>=0.24",
+  "llama-cpp-python>=0.3",
+]
+dev = [
+  "pytest>=8.0",
+  "pytest-mock>=3.12",
+  "ruff>=0.6",
+  "mypy>=1.10",
+]
+
+[project.scripts]
+lerobot-augment = "lerobot_augment.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/your-org/lerobot-augment"
+Issues = "https://github.com/your-org/lerobot-augment/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lerobot_augment"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["E501"]  # line length is enforced by formatter
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+python_version = "3.10"
+strict_optional = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+namespace_packages = true
+explicit_package_bases = true
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = [
+  "imageio.*",
+  "imageio_ffmpeg.*",
+  "scipy.*",
+  "diffusers.*",
+  "transformers.*",
+  "llama_cpp.*",
+  "sam2.*",
+  "torch.*",
+  "pyarrow.*",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+markers = [
+  "slow: tests that load real ML models (require ~6GB VRAM)",
+]
+addopts = ["-ra", "--strict-markers"]

@@ -1,0 +1,4 @@
+# Override for 24GB+ VRAM machines.
+# Usage: pass with `--config configs/default.yaml --config configs/profile_high.yaml`.
+
+vram_profile: "high"

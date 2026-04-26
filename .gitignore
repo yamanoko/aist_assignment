@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Test / lint caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project: models and runtime artifacts (never committed)
+models/
+work/
+*.gguf
+*.safetensors
+*.pt
+*.bin
+*.onnx
+
+# Project: media and parquet (never committed except small test fixtures)
+*.mp4
+*.avi
+*.mov
+*.parquet
+
+# Allow tiny fixtures generated under tests/
+!tests/**/*.mp4
+!tests/**/*.parquet
+
+# Local configs / secrets (do not commit personal paths or tokens)
+configs/local.*.yaml
+.env
+.env.*

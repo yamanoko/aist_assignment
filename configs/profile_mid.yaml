@@ -1,0 +1,4 @@
+# Override for ~12-16GB VRAM machines.
+# Usage: pass with `--config configs/default.yaml --config configs/profile_mid.yaml`.
+
+vram_profile: "mid"

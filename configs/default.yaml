@@ -1,0 +1,39 @@
+# Default configuration for lerobot-augment.
+#
+# All paths use either:
+#   - repository-relative paths (e.g. "work", "models/...") which resolve to
+#     <repo_root>/<path>, OR
+#   - environment variable expansion (e.g. "${LEROBOT_DATA_ROOT}/aloha_cups").
+#
+# Required:
+#   input_dataset_root  - path to a LeRobot v2 dataset on disk
+#   output_dataset_root - path where the augmented dataset will be written
+#
+# The defaults below assume `vram_profile: low` (~6GB VRAM).
+# Override with `configs/profile_mid.yaml` or `configs/profile_high.yaml`.
+
+input_dataset_root: "${LEROBOT_DATA_ROOT:-./data/input}"
+output_dataset_root: "${LEROBOT_OUTPUT_ROOT:-./data/output}"
+work_dir: "work"
+
+target_object_text: "white paper cup"
+num_prompts: 5
+seed: 42
+
+vram_profile: "low"
+
+range:
+  max_episodes: null    # null = all episodes; integer = limit for smoke runs
+  cameras: null         # null = all cameras; e.g. ["observation.images.cam_high"]
+
+log_level: "INFO"
+
+# Per-section overrides are optional; if omitted, defaults are taken from
+# vram_profile. To override a single field, set just that field here, e.g.:
+#
+# inpaint:
+#   num_inference_steps: 25
+#
+# models:
+#   qwen:
+#     n_gpu_layers: 0   # force CPU LLM
