@@ -98,7 +98,7 @@ class GroundingDINOWrapper:
         results = self._processor.post_process_grounded_object_detection(
             outputs,
             inputs.input_ids,
-            box_threshold=box_thr,
+            threshold=box_thr,
             text_threshold=text_thr,
             target_sizes=target_sizes,
         )
