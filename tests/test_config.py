@@ -38,7 +38,7 @@ def test_low_profile_defaults_applied(tmp_path: Path) -> None:
     # SAM2 tiny by default in low profile
     assert "tiny" in str(cfg.models.seg.sam2_ckpt).lower()
     # SD 1.5 inpainting + CPU offload in low profile
-    assert cfg.inpaint.model_id == "runwayml/stable-diffusion-inpainting"
+    assert cfg.inpaint.model_id == "stable-diffusion-v1-5/stable-diffusion-inpainting"
     assert cfg.inpaint.enable_model_cpu_offload is True
     assert cfg.inpaint.enable_attention_slicing is True
 
@@ -73,7 +73,7 @@ def test_user_override_wins_over_profile_default(tmp_path: Path) -> None:
     assert cfg.inpaint.num_inference_steps == 7
     assert cfg.models.qwen.n_gpu_layers == 12
     # Profile default still applies for non-overridden fields
-    assert cfg.inpaint.model_id == "runwayml/stable-diffusion-inpainting"
+    assert cfg.inpaint.model_id == "stable-diffusion-v1-5/stable-diffusion-inpainting"
 
 
 def test_layered_yaml_files(tmp_path: Path) -> None:

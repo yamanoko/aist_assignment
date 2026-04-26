@@ -86,6 +86,7 @@ def _profile_defaults(profile: VramProfile) -> dict[str, Any]:
             "models": {
                 "model_dir": "models",
                 "qwen": {
+                    # Qwen2.5-3B Q4_K_M is a single-file GGUF (~2.1 GB).
                     "gguf_path": "models/llm/qwen2.5-3b-instruct-q4_k_m.gguf",
                     "n_ctx": 4096,
                     "n_gpu_layers": 0,  # CPU LLM keeps GPU free for SD/SAM2
@@ -98,7 +99,10 @@ def _profile_defaults(profile: VramProfile) -> dict[str, Any]:
                 },
             },
             "inpaint": {
-                "model_id": "runwayml/stable-diffusion-inpainting",
+                # NOTE: the original "runwayml/stable-diffusion-inpainting" repo
+                # was taken down by Runway in 2024. The community-maintained
+                # canonical mirror lives under the stable-diffusion-v1-5 org.
+                "model_id": "stable-diffusion-v1-5/stable-diffusion-inpainting",
                 "num_inference_steps": 20,
                 "guidance_scale": 7.5,
                 "erode_px": 3,
@@ -113,7 +117,9 @@ def _profile_defaults(profile: VramProfile) -> dict[str, Any]:
             "models": {
                 "model_dir": "models",
                 "qwen": {
-                    "gguf_path": "models/llm/qwen2.5-7b-instruct-q4_k_m.gguf",
+                    # Qwen2.5-7B Q4_K_M is split into 2 parts on HF; we point at
+                    # part 1 — llama.cpp auto-discovers the rest in the same dir.
+                    "gguf_path": "models/llm/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
                     "n_ctx": 4096,
                     "n_gpu_layers": -1,
                 },
@@ -139,7 +145,8 @@ def _profile_defaults(profile: VramProfile) -> dict[str, Any]:
         "models": {
             "model_dir": "models",
             "qwen": {
-                "gguf_path": "models/llm/qwen2.5-7b-instruct-q5_k_m.gguf",
+                # Qwen2.5-7B Q5_K_M is also split into 2 parts (~5.4 GB total).
+                "gguf_path": "models/llm/qwen2.5-7b-instruct-q5_k_m-00001-of-00002.gguf",
                 "n_ctx": 8192,
                 "n_gpu_layers": -1,
             },

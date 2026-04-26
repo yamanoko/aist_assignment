@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import re
 import sys
 from collections.abc import Iterable
 from pathlib import Path
@@ -40,6 +41,19 @@ ALL_COMPONENTS = ("qwen", "sam2", "grounding", "sd")
 
 
 # ---- Per-profile asset descriptors ---------------------------------------- #
+
+
+_QWEN_FILENAME_MULTIPART_RE = re.compile(r"^(?P<base>.+)-(?P<idx>\d{5})-of-(?P<total>\d{5})\.gguf$")
+
+
+def _qwen_multipart_filenames(filename: str) -> list[str]:
+    """If *filename* looks like ``...-NNNNN-of-MMMMM.gguf``, expand to all parts."""
+    m = _QWEN_FILENAME_MULTIPART_RE.match(filename)
+    if not m:
+        return [filename]
+    base = m.group("base")
+    total = int(m.group("total"))
+    return [f"{base}-{i:05d}-of-{total:05d}.gguf" for i in range(1, total + 1)]
 
 
 def _profile_assets(profile: VramProfile) -> dict:
@@ -69,12 +83,19 @@ def _profile_assets(profile: VramProfile) -> dict:
     else:
         qwen_repo = "Qwen/Qwen2.5-7B-Instruct-GGUF"
 
+    # Some Qwen quants are split into multiple GGUF parts on HF; we must fetch
+    # all parts but the pipeline only needs to be pointed at part 1
+    # (llama.cpp auto-loads the rest from the same directory).
+    qwen_filenames = _qwen_multipart_filenames(qwen_filename)
+    qwen_dir = Path(qwen_gguf_path).parent
+
     return {
         "qwen": {
-            "type": "hf_file",
+            "type": "hf_files",
             "repo": qwen_repo,
-            "filename": qwen_filename,
-            "dest_path": qwen_gguf_path,
+            "filenames": qwen_filenames,
+            "dest_dir": qwen_dir,
+            "dest_path": qwen_gguf_path,  # the entry-point file to verify in --check
         },
         "sam2": {
             "type": "hf_file",
@@ -103,16 +124,23 @@ def _download_hf_file(repo: str, filename: str, dest_path: Path) -> Path:
         return dest_path
     dest_path.parent.mkdir(parents=True, exist_ok=True)
     print(f"  downloading {repo}/{filename} -> {dest_path}")
-    fetched = hf_hub_download(
-        repo_id=repo, filename=filename, local_dir=dest_path.parent, local_dir_use_symlinks=False
-    )
+    fetched = hf_hub_download(repo_id=repo, filename=filename, local_dir=dest_path.parent)
     fetched_path = Path(fetched)
     if fetched_path != dest_path:
-        # local_dir_use_symlinks=False sometimes gives the file at the snapshot
-        # root rather than at the requested name; rename if needed.
+        # In case the file lands at a different name, normalize.
         with contextlib.suppress(OSError):
             fetched_path.replace(dest_path)
     return dest_path
+
+
+def _download_hf_files(repo: str, filenames: list[str], dest_dir: Path) -> list[Path]:
+    """Download a list of files from *repo* into *dest_dir* keeping their names."""
+    out: list[Path] = []
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    for fname in filenames:
+        target = dest_dir / fname
+        out.append(_download_hf_file(repo, fname, target))
+    return out
 
 
 def _download_hf_snapshot(repo: str) -> Path:
@@ -126,20 +154,27 @@ def _download_hf_snapshot(repo: str) -> Path:
 # ---- Check ---------------------------------------------------------------- #
 
 
-def _check(repo: str, kind: str, dest_path: Path | None) -> tuple[bool, str]:
+def _check_spec(spec: dict) -> tuple[bool, str]:
+    kind = spec["type"]
     if kind == "hf_file":
-        assert dest_path is not None
-        if dest_path.is_file():
-            return True, f"OK    {dest_path}"
-        return False, f"MISS  {dest_path} (download with --component {repo})"
+        dest = expand(spec["dest_path"])
+        if dest.is_file():
+            return True, f"OK    {dest}"
+        return False, f"MISS  {dest}"
+    if kind == "hf_files":
+        dest_dir = expand(spec["dest_dir"])
+        missing = [f for f in spec["filenames"] if not (dest_dir / f).is_file()]
+        if not missing:
+            return True, f"OK    {dest_dir} ({len(spec['filenames'])} parts)"
+        return False, f"MISS  {dest_dir}: missing {missing}"
     # hf_snapshot: try to resolve from the local cache without hitting the network.
     try:
         from huggingface_hub import snapshot_download
 
-        path = snapshot_download(repo_id=repo, local_files_only=True)
-        return True, f"OK    snapshot {repo} -> {path}"
+        path = snapshot_download(repo_id=spec["repo"], local_files_only=True)
+        return True, f"OK    snapshot {spec['repo']} -> {path}"
     except Exception:
-        return False, f"MISS  snapshot {repo} (run without --check to fetch)"
+        return False, f"MISS  snapshot {spec['repo']} (run without --check to fetch)"
 
 
 # ---- CLI ------------------------------------------------------------------ #
@@ -175,8 +210,7 @@ def main(argv: list[str] | None = None) -> int:
         all_ok = True
         for name in targets:
             spec = assets[name]
-            dest = expand(spec["dest_path"]) if spec["type"] == "hf_file" else None
-            ok, msg = _check(spec["repo"], spec["type"], dest)
+            ok, msg = _check_spec(spec)
             print(f"  [{name:9}] {msg}")
             all_ok = all_ok and ok
         return 0 if all_ok else 1
@@ -198,6 +232,9 @@ def main(argv: list[str] | None = None) -> int:
         if spec["type"] == "hf_file":
             dest = expand(spec["dest_path"])
             _download_hf_file(spec["repo"], spec["filename"], dest)
+        elif spec["type"] == "hf_files":
+            dest_dir = expand(spec["dest_dir"])
+            _download_hf_files(spec["repo"], spec["filenames"], dest_dir)
         else:
             _download_hf_snapshot(spec["repo"])
     print("done.")
