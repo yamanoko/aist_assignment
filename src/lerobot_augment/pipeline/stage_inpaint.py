@@ -27,6 +27,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+from tqdm.auto import tqdm
 
 from ..config import AppConfig
 from ..dataset.lerobot_v2 import LeRobotV2Reader
@@ -133,7 +134,14 @@ def _process_job(
     seed = derive_episode_seed(cfg.seed, job.episode_index, job.prompt_id)
 
     edited_frames: list[np.ndarray] = []
-    for frame, raw_mask in zip(frames, masks, strict=True):
+    frame_iter = tqdm(
+        zip(frames, masks, strict=True),
+        total=len(frames),
+        desc=f"ep{job.episode_index:06d}/p{job.prompt_id:03d}/{job.camera}",
+        unit="frame",
+        leave=False,
+    )
+    for frame, raw_mask in frame_iter:
         eroded = erode_mask(raw_mask, erode_px)
         if not eroded.any():
             # Nothing to inpaint on this frame — keep the source pixels.
@@ -220,7 +228,7 @@ def run(
     jobs = plan_jobs(reader, cfg, prompts)
     results: list[InpaintJobResult] = []
 
-    for job in jobs:
+    for job in tqdm(jobs, desc="stage_inpaint jobs", unit="job"):
         out_path = video_destination(cfg, job.episode_index, job.prompt_id, job.camera)
         if out_path.is_file() and not force:
             results.append(
